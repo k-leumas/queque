@@ -184,9 +184,9 @@
   "2026-11-17": {
     "count": 30,
     "uniques": 11,
-    "release_clones": 5,
-    "adjusted_count": 25,
-    "adjusted_uniques": 6
+    "release_clones": 4,
+    "adjusted_count": 26,
+    "adjusted_uniques": 7
   },
   "2026-11-18": {
     "count": 21,
@@ -222,5 +222,54 @@
     "release_clones": 0,
     "adjusted_count": 9,
     "adjusted_uniques": 3
+  },
+  "2026-11-23": {
+    "count": 12,
+    "uniques": 3,
+    "release_clones": 1,
+    "adjusted_count": 11,
+    "adjusted_uniques": 2
+  },
+  "2026-11-24": {
+    "count": 3,
+    "uniques": 2,
+    "release_clones": 0,
+    "adjusted_count": 3,
+    "adjusted_uniques": 2
+  },
+  "2026-11-25": {
+    "count": 15,
+    "uniques": 11,
+    "release_clones": 0,
+    "adjusted_count": 15,
+    "adjusted_uniques": 11
+  },
+  "2026-11-26": {
+    "count": 0,
+    "uniques": 0,
+    "release_clones": 0,
+    "adjusted_count": 0,
+    "adjusted_uniques": 0
+  },
+  "2026-11-27": {
+    "count": 0,
+    "uniques": 0,
+    "release_clones": 0,
+    "adjusted_count": 0,
+    "adjusted_uniques": 0
+  },
+  "2026-11-28": {
+    "count": 1,
+    "uniques": 1,
+    "release_clones": 0,
+    "adjusted_count": 1,
+    "adjusted_uniques": 1
+  },
+  "2026-11-29": {
+    "count": 1,
+    "uniques": 1,
+    "release_clones": 0,
+    "adjusted_count": 1,
+    "adjusted_uniques": 1
   }
 }
