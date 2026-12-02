@@ -1,3 +1,16 @@
+# [0.12.0](https://github.com/k-leumas/queque/compare/v0.11.18...v0.12.0) (2026-12-02)
+
+### Features
+
+- QueQue now only shows an update notice when there's a genuinely new minor or major version available, so you won't get nagged about every tiny patch release.
+
+<details>
+<summary>Detailed changes</summary>
+
+* **update-check:** show the update line only for new minor or major releases (#66) ([aa178ad](https://github.com/k-leumas/queque/commit/aa178adbd3fb7e1a5cfaf1b7c7c57706291705a7))
+
+</details>
+
 ## [0.11.18](https://github.com/k-leumas/queque/compare/v0.11.17...v0.11.18) (2026-12-02)
 
 ## [0.11.17](https://github.com/k-leumas/queque/compare/v0.11.16...v0.11.17) (2026-12-02)
