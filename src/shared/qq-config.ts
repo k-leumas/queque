@@ -69,6 +69,29 @@ const effortSchema = z
   .optional()
   .catch(undefined);
 
+/** Which new qq releases show the `??` update line (quick 261201-rnc). */
+export const UPDATE_NOTIFY_LEVELS = ['all', 'minor', 'off'] as const;
+
+export type UpdateNotify = (typeof UPDATE_NOTIFY_LEVELS)[number];
+
+/** Default update level: a new minor or major release shows the line, a patch does not. */
+export const DEFAULT_UPDATE_NOTIFY: UpdateNotify = 'minor';
+
+/**
+ * Trimmed, case-insensitive update level: `all` shows the `??` update line for any newer qq,
+ * `minor` only for a new minor or major release, `off` never. An invalid value becomes
+ * undefined (then DEFAULT_UPDATE_NOTIFY) instead of failing the whole file, which would also
+ * drop the privacy and safety patterns. Same rule as effort: an allow list with a lenient
+ * fallback.
+ */
+const updateNotifySchema = z
+  .preprocess(
+    (value) => (typeof value === 'string' ? value.trim().toLowerCase() : value),
+    z.enum(UPDATE_NOTIFY_LEVELS),
+  )
+  .optional()
+  .catch(undefined);
+
 /**
  * The anonymous telemetry consent block (phase 10, D-06, D-09). It is read and written
  * only by src/shared/telemetry-config.ts, uncached; the cached loader below ignores it.
@@ -81,6 +104,7 @@ export const telemetryConfigSchema = z.object({
 
 export const qqConfigFileSchema = z.object({
   effort: effortSchema,
+  updateNotify: updateNotifySchema,
   privacy: privacyConfigSchema,
   safety: safetyConfigSchema,
   // A malformed telemetry block becomes undefined instead of failing the whole file, which
@@ -96,6 +120,7 @@ export interface ResolvedQqConfig {
   allowFileRead: boolean;
   destructiveCommandRegexes: RegExp[];
   effort: Effort;
+  updateNotify: UpdateNotify;
 }
 
 let cachedConfig: ResolvedQqConfig | null = null;
@@ -209,6 +234,7 @@ export function loadQqConfig(): ResolvedQqConfig {
     allowFileRead,
     destructiveCommandRegexes: compilePatterns(destructivePatterns),
     effort: file.effort ?? DEFAULT_EFFORT,
+    updateNotify: file.updateNotify ?? DEFAULT_UPDATE_NOTIFY,
   };
 
   return cachedConfig;

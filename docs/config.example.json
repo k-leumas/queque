@@ -1,5 +1,6 @@
 {
   "effort": "low",
+  "updateNotify": "minor",
   "privacy": {
     "sensitivePathPatterns": ["internal/secrets", "\\.key$"],
     "redactLogKeys": ["lbuffer", "rbuffer"],

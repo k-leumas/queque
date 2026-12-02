@@ -2,6 +2,7 @@ import { lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSy
 import { dirname, isAbsolute, join } from 'node:path';
 import { z } from 'zod';
 import { type InstallInfo, NPM_PACKAGE } from './install-detect.js';
+import type { UpdateNotify } from './qq-config.js';
 import { flagSet } from './telemetry-config.js';
 
 /**
@@ -13,6 +14,12 @@ import { flagSet } from './telemetry-config.js';
  * launch (readUpdateHint) and paints it in its first frame, so the picker never grows while it
  * is open and `??` never waits on the daemon or the network. The line stays on every `??` until
  * this qq is at (or past) the cached latest version, i.e. until the user upgrades.
+ *
+ * Which releases show it is config.json `updateNotify` (quick 261201-rnc, default `minor`: no
+ * line for a patch release). The daemon still prepares the line for any newer version; the
+ * client filters it at read time (shouldShowUpdate in readUpdateHint). The client is a fresh
+ * process per `??` and reads config.json anew, so a change applies on the next `??` with no
+ * daemon restart.
  *
  * No top-level side effects.
  */
@@ -124,6 +131,34 @@ export function compareVersions(a: string, b: string): -1 | 0 | 1 | null {
 /** True only when both are semver and `latest` ranks above `current`. */
 export function isNewerVersion(latest: string, current: string): boolean {
   return compareVersions(latest, current) === 1;
+}
+
+/**
+ * Whether the `??` update line shows for `latest` over the running `current` under the
+ * config.json `updateNotify` level (quick 261201-rnc):
+ * - `off`: never (not even 1.0.0 over 0.11.16).
+ * - Nothing that is not strictly newer semver shows at any level (0.11.15 over 0.11.16, `banana`).
+ * - `all`: any newer version (0.11.17 over 0.11.16).
+ * - `minor`: only a higher major (1.0.0 over 0.11.16) or, with the same major, a higher minor
+ *   (0.12.0 over 0.11.16). Prerelease identifiers play no part, so a newer prerelease of the
+ *   running major.minor counts as a patch (0.12.0 over 0.12.0-rc.1 is hidden), while a
+ *   prerelease of a later minor shows (0.12.0-rc.1 over 0.11.16).
+ */
+export function shouldShowUpdate(latest: string, current: string, notify: UpdateNotify): boolean {
+  if (notify === 'off' || !isNewerVersion(latest, current)) {
+    return false;
+  }
+  if (notify === 'all') {
+    return true;
+  }
+  const next = parseVersion(latest);
+  const running = parseVersion(current);
+  if (next === null || running === null) {
+    return false;
+  }
+  const [nextMajor, nextMinor] = next.core;
+  const [runningMajor, runningMinor] = running.core;
+  return nextMajor > runningMajor || (nextMajor === runningMajor && nextMinor > runningMinor);
 }
 
 const FLOOR_OPERATOR_RE = /^(?:>=|\^|~)\s*(\d+(?:\.\d+){0,2})$/;
@@ -488,24 +523,29 @@ export interface ReadUpdateHintDeps {
   isTTY: boolean;
   cacheFile: string;
   currentVersion: string;
+  /** config.json `updateNotify`, which the client reads fresh for each `??`. */
+  notify: UpdateNotify;
 }
 
 /**
  * The client side, run synchronously before the first frame: the line the daemon prepared
  * during an earlier `??`, or null. Shown on every `??` until this qq is at (or past) the cached
  * latest, so it disappears on its own right after an upgrade even before the daemon refreshes.
- * Read-only: one small local file, no network, no daemon. Never throws.
+ * The daemon prepares the line for any newer version; this read filters it by `notify`
+ * (shouldShowUpdate), so a config.json change applies on the next `??` without a daemon
+ * restart. `off` returns before the cache read. Read-only: one small local file, no network,
+ * no daemon. Never throws.
  */
 export function readUpdateHint(deps: ReadUpdateHintDeps): string | null {
   try {
-    if (updateCheckBlockedBy(deps.env, deps.isTTY) !== null) {
+    if (updateCheckBlockedBy(deps.env, deps.isTTY) !== null || deps.notify === 'off') {
       return null;
     }
     const cache = readUpdateCache(deps.cacheFile);
     if (cache === null || cache.hint === null || cache.latest === null) {
       return null;
     }
-    return isNewerVersion(cache.latest, deps.currentVersion) ? cache.hint : null;
+    return shouldShowUpdate(cache.latest, deps.currentVersion, deps.notify) ? cache.hint : null;
   } catch {
     return null;
   }

@@ -91,6 +91,27 @@ vi.mock('../src/shared/update-check.js', async (importOriginal) => ({
   readUpdateHint: readUpdateHintMock,
 }));
 
+// The update level (quick 261201-rnc): node:fs is mocked below, so config.json cannot be read
+// here and the level is injected instead; qq-config.test.ts covers the parsing. Only
+// updateNotify is overridden, and only when a test sets it; every other caller (the privacy
+// filter included) keeps the real loader and its defaults.
+const qqConfigOverride = vi.hoisted(
+  () => ({}) as { updateNotify?: import('../src/shared/qq-config.js').UpdateNotify },
+);
+
+vi.mock('../src/shared/qq-config.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/shared/qq-config.js')>();
+  return {
+    ...actual,
+    loadQqConfig: () => {
+      const config = actual.loadQqConfig();
+      return qqConfigOverride.updateNotify === undefined
+        ? config
+        : { ...config, updateNotify: qqConfigOverride.updateNotify };
+    },
+  };
+});
+
 vi.mock('../src/cli/commands/telemetry.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/cli/commands/telemetry.js')>()),
   requestDaemonOnce: requestDaemonOnceMock,
@@ -1813,6 +1834,7 @@ describe('runForegroundClient: update hint (quick 261117-jpp)', () => {
     requestDaemonOnceMock.mockResolvedValue(null);
     readUpdateHintMock.mockReset();
     readUpdateHintMock.mockReturnValue(null);
+    qqConfigOverride.updateNotify = undefined;
     ttyDescriptor = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY');
   });
 
@@ -1913,8 +1935,49 @@ describe('runForegroundClient: update hint (quick 261117-jpp)', () => {
         isTTY: true,
         currentVersion: '0.0.0-test',
         cacheFile: expect.stringMatching(/\/queque\/update-check\.json$/),
+        notify: 'minor',
       }),
     );
+  });
+
+  it('updateNotify off reads no cache, sends no update-hint and shows no line', async () => {
+    openGate();
+    qqConfigOverride.updateNotify = 'off';
+    seedPreparedLine(HINT);
+    const { first, rerenders } = await firstFrame();
+    expect(readUpdateHintMock).not.toHaveBeenCalled();
+    expect(requestDaemonOnceMock).not.toHaveBeenCalled();
+    expect(first.props.updateHint).toBeUndefined();
+    for (const element of rerenders) {
+      expect(element.props.updateHint).toBeUndefined();
+    }
+  });
+
+  it('updateNotify all passes the level through and still wakes the daemon', async () => {
+    openGate();
+    qqConfigOverride.updateNotify = 'all';
+    await firstFrame();
+    expect(readUpdateHintMock).toHaveBeenCalledWith(expect.objectContaining({ notify: 'all' }));
+    expect(requestDaemonOnceMock).toHaveBeenCalledWith(
+      '/tmp/qq-test-999.sock',
+      { kind: 'update-hint' },
+      500,
+    );
+  });
+
+  it('the env + TTY gate still wins over updateNotify all', async () => {
+    openGate();
+    vi.stubEnv('QQ_NO_UPDATE_CHECK', '1');
+    qqConfigOverride.updateNotify = 'all';
+    await firstFrame();
+    expect(readUpdateHintMock).not.toHaveBeenCalled();
+    expect(requestDaemonOnceMock).not.toHaveBeenCalled();
+
+    vi.stubEnv('QQ_NO_UPDATE_CHECK', '');
+    setStdoutTTY(false);
+    await firstFrame();
+    expect(readUpdateHintMock).not.toHaveBeenCalled();
+    expect(requestDaemonOnceMock).not.toHaveBeenCalled();
   });
 
   it('does not read the cache when the gate is closed', async () => {

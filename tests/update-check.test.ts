@@ -9,6 +9,12 @@ import {
 } from '../src/shared/install-detect.js';
 import { MODAL_MAX_COLUMNS } from '../src/shared/instant-frame-spec.js';
 import {
+  DEFAULT_UPDATE_NOTIFY,
+  loadQqConfig,
+  resetQqConfigCache,
+  type UpdateNotify,
+} from '../src/shared/qq-config.js';
+import {
   compareVersions,
   createUpdateChecker,
   fetchLatestRelease,
@@ -19,6 +25,7 @@ import {
   RELEASES_URL,
   readUpdateCache,
   readUpdateHint,
+  shouldShowUpdate,
   UPDATE_CHECK_INTERVAL_MS,
   UPDATE_REGISTRY_URL,
   type UpdateCache,
@@ -296,9 +303,54 @@ describe('createUpdateChecker', () => {
 
   const LINE = 'qq update available · brew upgrade queque';
 
-  function take(env: NodeJS.ProcessEnv = {}, isTTY = true, currentVersion = '0.10.5') {
-    return readUpdateHint({ env, isTTY, cacheFile, currentVersion });
+  function take(
+    env: NodeJS.ProcessEnv = {},
+    isTTY = true,
+    currentVersion = '0.10.5',
+    notify: UpdateNotify = DEFAULT_UPDATE_NOTIFY,
+  ) {
+    return readUpdateHint({ env, isTTY, cacheFile, currentVersion, notify });
   }
+
+  it('hides a patch release under minor, shows it under all, and shows nothing under off', () => {
+    seed({ latest: '0.10.6', hint: LINE });
+    expect(take({}, true, '0.10.5', 'minor')).toBeNull();
+    expect(take({}, true, '0.10.5', 'all')).toBe(LINE);
+    expect(take({}, true, '0.10.5', 'off')).toBeNull();
+  });
+
+  it('shows a new minor or major release under minor', () => {
+    seed({ latest: '0.11.0', hint: LINE });
+    expect(take({}, true, '0.10.5', 'minor')).toBe(LINE);
+    seed({ latest: '1.0.0', hint: LINE });
+    expect(take({}, true, '0.10.5', 'minor')).toBe(LINE);
+  });
+
+  it('treats a prerelease of the running minor as a patch release', () => {
+    seed({ latest: '0.10.6-beta.1', hint: LINE });
+    expect(take({}, true, '0.10.5', 'minor')).toBeNull();
+    expect(take({}, true, '0.10.5', 'all')).toBe(LINE);
+  });
+
+  it('off returns before the cache read, even for a new major', () => {
+    seed({ latest: '1.0.0', hint: LINE });
+    const parse = vi.spyOn(JSON, 'parse');
+    expect(take({}, true, '0.10.5', 'off')).toBeNull();
+    expect(parse).not.toHaveBeenCalled();
+    parse.mockRestore();
+    expect(take({}, true, '0.10.5', 'minor')).toBe(LINE);
+  });
+
+  it('filters on the read side: the daemon still prepares a patch line, and all shows it', async () => {
+    seed({ latest: '0.10.6' });
+    const { checker, fetchImpl } = makeChecker();
+    await checker.prepare();
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(readUpdateCache(cacheFile)?.hint).toBe(LINE);
+    expect(take({}, true, '0.10.5', 'minor')).toBeNull();
+    expect(take({}, true, '0.10.5', 'all')).toBe(LINE);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
 
   it('prepare() fetches once without a cache and stores the line for the next ??', async () => {
     const { checker, fetchImpl } = makeChecker();
@@ -439,6 +491,105 @@ describe('createUpdateChecker', () => {
       state: 'current',
       current: '0.10.5',
     });
+  });
+});
+
+describe('shouldShowUpdate (quick 261201-rnc)', () => {
+  it.each([
+    ['0.11.17', '0.11.16', false],
+    ['0.12.0', '0.11.16', true],
+    ['1.0.0', '0.11.16', true],
+    ['0.11.17-beta.1', '0.11.16', false],
+    ['0.12.0', '0.12.0-rc.1', false],
+    ['0.12.0-rc.2', '0.12.0-rc.1', false],
+    ['0.12.0-rc.1', '0.11.16', true],
+  ])('minor: %s over %s is %s', (latest, current, shown) => {
+    expect(shouldShowUpdate(latest, current, 'minor')).toBe(shown);
+  });
+
+  it('all shows every strictly newer version', () => {
+    expect(shouldShowUpdate('0.11.17', '0.11.16', 'all')).toBe(true);
+    expect(shouldShowUpdate('0.11.17-beta.1', '0.11.16', 'all')).toBe(true);
+    expect(shouldShowUpdate('0.12.0', '0.11.16', 'all')).toBe(true);
+  });
+
+  it('off shows nothing, not even a new major', () => {
+    expect(shouldShowUpdate('1.0.0', '0.11.16', 'off')).toBe(false);
+  });
+
+  it.each(['all', 'minor', 'off'] as const)(
+    '%s is false for an equal, older or non-semver latest',
+    (notify) => {
+      expect(shouldShowUpdate('0.11.16', '0.11.16', notify)).toBe(false);
+      expect(shouldShowUpdate('0.11.15', '0.11.16', notify)).toBe(false);
+      expect(shouldShowUpdate('0.10.99', '0.11.16', notify)).toBe(false);
+      expect(shouldShowUpdate('banana', '0.11.16', notify)).toBe(false);
+      expect(shouldShowUpdate('1.0.0', 'banana', notify)).toBe(false);
+    },
+  );
+});
+
+describe('updateNotify tracer: config.json to the picker line (quick 261201-rnc)', () => {
+  let tmp: string;
+  let cacheFile: string;
+  let configFile: string;
+  let previousConfigFile: string | undefined;
+  const LINE = 'qq update available · brew upgrade queque';
+
+  beforeEach(() => {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'qq-notify-'));
+    cacheFile = path.join(tmp, 'queque', 'update-check.json');
+    configFile = path.join(tmp, 'config.json');
+    previousConfigFile = process.env.QQ_CONFIG_FILE;
+    process.env.QQ_CONFIG_FILE = configFile;
+    resetQqConfigCache();
+    expect(
+      writeUpdateCache(cacheFile, {
+        version: 2,
+        checkedAt: NOW,
+        latest: '0.10.6',
+        enginesNode: null,
+        hint: LINE,
+      }),
+    ).toBe(true);
+  });
+
+  afterEach(() => {
+    if (previousConfigFile === undefined) {
+      delete process.env.QQ_CONFIG_FILE;
+    } else {
+      process.env.QQ_CONFIG_FILE = previousConfigFile;
+    }
+    resetQqConfigCache();
+    vi.restoreAllMocks();
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  function pickerLine(): string | null {
+    return readUpdateHint({
+      env: {},
+      isTTY: true,
+      cacheFile,
+      currentVersion: '0.10.5',
+      notify: loadQqConfig().updateNotify,
+    });
+  }
+
+  it('hides a patch release with no config file (default minor)', () => {
+    expect(pickerLine()).toBeNull();
+  });
+
+  it('shows a patch release with updateNotify all', () => {
+    fs.writeFileSync(configFile, JSON.stringify({ updateNotify: 'all' }));
+    expect(pickerLine()).toBe(LINE);
+  });
+
+  it('falls back to minor for an invalid value and keeps the other keys', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    fs.writeFileSync(configFile, JSON.stringify({ updateNotify: 'bogus', effort: 'high' }));
+    expect(pickerLine()).toBeNull();
+    expect(loadQqConfig().effort).toBe('high');
+    expect(warn).not.toHaveBeenCalled();
   });
 });
 
