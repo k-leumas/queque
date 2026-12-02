@@ -1,3 +1,16 @@
+## [0.11.10](https://github.com/k-leumas/queque/compare/v0.11.9...v0.11.10) (2026-12-02)
+
+### Bug Fixes
+
+- Updated an internal dependency to keep command-line parsing reliable and up to date.
+
+<details>
+<summary>Detailed changes</summary>
+
+* **deps:** update dependency cac to v7.1.1 (#10) ([f17c71d](https://github.com/k-leumas/queque/commit/f17c71d1ae593708901364512d9f59017661d58e))
+
+</details>
+
 ## [0.11.9](https://github.com/k-leumas/queque/compare/v0.11.8...v0.11.9) (2026-11-23)
 
 ## [0.11.8](https://github.com/k-leumas/queque/compare/v0.11.7...v0.11.8) (2026-11-21)
