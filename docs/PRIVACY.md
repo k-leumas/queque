@@ -37,9 +37,9 @@ QueQue tells you when a newer qq exists, with one dim line in `??` and an `updat
 
 **How the upgrade command is chosen.** From how this qq was installed: the install marker the Homebrew formula writes, or the install path (Homebrew, Volta, pnpm, nvm, fnm, npm, Nix). On Linux, and only for installs under `/usr`, QueQue asks the local package database who owns the file (`dpkg -S`, `rpm -qf` or `pacman -Qo`). Those queries run on your machine and send nothing. When the method is unknown, the line links the releases page instead of guessing a command.
 
-**How often you see it.** The line shows at most once a day across all terminals, and daemon restarts do not reset that.
+**How often you see it.** Once a newer release is known, the line shows on every `??` until you upgrade. By default only a new minor or major release (0.12.0, 1.0.0) shows it; patch releases (0.11.17) do not. `updateNotify` in config.json changes which releases count (see [CONFIGURATION.md](CONFIGURATION.md)).
 
-**Turning it off.** `export QQ_NO_UPDATE_CHECK=1` (any value other than empty, `0` or `false`) stops the request and the line. The check is also off when `CI` is set the same way, or when there is no terminal. `qq doctor` then says the check is off and why.
+**Turning it off.** `export QQ_NO_UPDATE_CHECK=1` (any value other than empty, `0` or `false`) stops the request and the line. The check is also off when `CI` is set the same way, or when there is no terminal. `qq doctor` then says the check is off and why. To keep only the explicit check, set `"updateNotify": "off"` in config.json: it hides the line and stops `??` from starting the check, while `qq doctor` still checks when you run it. `QQ_NO_UPDATE_CHECK=1` turns off both.
 
 ## Anonymous telemetry
 
