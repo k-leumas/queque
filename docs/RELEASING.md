@@ -85,12 +85,12 @@ footer
 
 - `feat` — New feature (triggers minor bump)
 - `fix` — Bug fix (triggers patch bump)
-- `docs` — Documentation only (no release)
-- `style` — Code style (no release)
-- `refactor` — Refactoring (no release)
-- `perf` — Performance improvement (no release)
-- `test` — Test changes (no release)
-- `chore` — Tooling, build, CI config (no release)
+- `docs`, `style`, `refactor`, `perf`, `test`, `chore`, `ci`, `build`, `revert` — also trigger a
+  patch bump (see `releaseRules` in `.releaserc.json`). Every merge to `main` with one of these types
+  ships a patch release; users are not nagged about patches (see
+  [Dependency updates and release noise](#dependency-updates-and-release-noise)).
+
+A commit whose message contains `[skip release]` does not trigger a release.
 
 ### Breaking Changes
 
@@ -120,9 +120,49 @@ git commit -m "feat(client): add result filtering UI"
 # Major release (v1.0.0)
 git commit -m "feat!: change shell integration API"
 
-# No release (chore)
-git commit -m "chore: update dependencies"
+# Patch release too (every type in releaseRules releases)
+git commit -m "chore(deps): update dependency zod to v4.7.0"
 ```
+
+---
+
+## Dependency updates and release noise
+
+Dependency updates ship as normal patch releases, so bug and security fixes in dependencies reach
+Homebrew and npm users quickly. Users are kept from being nagged in the update notifier instead:
+
+- **Update notifier:** by default the picker shows an update hint only when a new **minor or
+  major** version exists. Patch releases install quietly with the next `brew upgrade` or
+  `npm update`. Users can opt in or out with `updateNotify` in `config.json` (`"all"`, `"minor"`
+  (default) or `"off"`; see [CONFIGURATION.md](CONFIGURATION.md)). `QQ_NO_UPDATE_CHECK` still turns
+  the check off entirely.
+- **Renovate** (`renovate.json`): runs on Monday mornings (UTC) and waits 3 days after a release
+  (`minimumReleaseAge`, matching the pnpm minimum release age). Minor, patch and digest updates of
+  packages at 1.0 or later are grouped into one `chore(deps)` PR that GitHub auto-merges once the
+  required `ci-ok` check passes. These stay manual, each in its own PR:
+  - all major updates;
+  - pre-1.0 packages such as `@anthropic-ai/sdk`, where a minor bump can break;
+  - release tooling (semantic-release, homebrew-releaser), which PR CI never exercises because it
+    only runs during a real release;
+  - the Node runtime.
+
+### What a dependency major means for qq's version
+
+A Renovate PR never marks an update as breaking, so a major dependency bump becomes a **patch**
+release of qq. That is usually right: qq's version describes qq's own interface, not its
+dependencies'. If a dependency bump changes something users see (a higher minimum Node version, a
+dropped platform, changed output), retitle the PR `feat!:` or add a `BREAKING CHANGE:` footer
+before merging.
+
+### Checking a manual dependency PR
+
+- **Build tooling** (tsup, esbuild): build `main` and the PR branch and diff `dist/`. Expect only
+  helper or comment changes; anything else needs a closer look.
+- **Release-only actions** (homebrew-releaser, semantic-release plugins): compare the action's
+  inputs with a call that already works (for example `release.yaml` against the manual
+  `homebrew.yml` fallback), and read the release notes for renamed or removed inputs.
+- **Runtime and language** (Node, TypeScript): treat as a migration, not a bump. Read the
+  breaking changes and run the full suite and the smoke tests.
 
 ---
 
