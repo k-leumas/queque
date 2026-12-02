@@ -4,12 +4,14 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_EFFORT,
+  DEFAULT_UPDATE_NOTIFY,
   defaultConfigPath,
   EFFORT_LEVELS,
   loadQqConfig,
   qqConfigFileSchema,
   resetQqConfigCache,
   resolveEffort,
+  UPDATE_NOTIFY_LEVELS,
 } from '../src/shared/qq-config.js';
 
 describe('qqConfigFileSchema', () => {
@@ -119,6 +121,89 @@ describe('loadQqConfig effort (D-01)', () => {
 
     expect(resolveEffort()).toBe(loadQqConfig().effort);
     expect(resolveEffort()).toBe('xhigh');
+  });
+});
+
+describe('updateNotify config key (quick 261201-rnc)', () => {
+  it('lists the three update levels and defaults to minor', () => {
+    expect(UPDATE_NOTIFY_LEVELS).toEqual(['all', 'minor', 'off']);
+    expect(DEFAULT_UPDATE_NOTIFY).toBe('minor');
+  });
+
+  it('accepts a valid level', () => {
+    expect(qqConfigFileSchema.parse({ updateNotify: 'all' }).updateNotify).toBe('all');
+  });
+
+  it('trims and lowercases the level', () => {
+    expect(qqConfigFileSchema.parse({ updateNotify: ' ALL ' }).updateNotify).toBe('all');
+    expect(qqConfigFileSchema.parse({ updateNotify: 'Off' }).updateNotify).toBe('off');
+  });
+
+  it('drops an invalid level but keeps the rest of the file', () => {
+    const parsed = qqConfigFileSchema.parse({
+      updateNotify: 'bogus',
+      privacy: { sensitivePathPatterns: ['x'] },
+    });
+
+    expect(parsed.updateNotify).toBeUndefined();
+    expect(parsed.privacy?.sensitivePathPatterns).toEqual(['x']);
+  });
+
+  it('drops a non-string level', () => {
+    expect(qqConfigFileSchema.parse({ updateNotify: false }).updateNotify).toBeUndefined();
+    expect(qqConfigFileSchema.parse({ updateNotify: 3 }).updateNotify).toBeUndefined();
+  });
+
+  it('adds no updateNotify key when the file has none', () => {
+    expect(Object.hasOwn(qqConfigFileSchema.parse({}), 'updateNotify')).toBe(false);
+  });
+});
+
+describe('loadQqConfig updateNotify (quick 261201-rnc)', () => {
+  let dir: string;
+  let previousConfigFile: string | undefined;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'qq-config-'));
+    previousConfigFile = process.env.QQ_CONFIG_FILE;
+    process.env.QQ_CONFIG_FILE = join(dir, 'config.json');
+    resetQqConfigCache();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetQqConfigCache();
+    if (previousConfigFile === undefined) {
+      delete process.env.QQ_CONFIG_FILE;
+    } else {
+      process.env.QQ_CONFIG_FILE = previousConfigFile;
+    }
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  function writeConfig(value: unknown): void {
+    writeFileSync(join(dir, 'config.json'), JSON.stringify(value));
+  }
+
+  it('reads updateNotify from config.json', () => {
+    writeConfig({ updateNotify: 'all' });
+
+    expect(loadQqConfig().updateNotify).toBe('all');
+  });
+
+  it('defaults to minor when there is no config file', () => {
+    expect(loadQqConfig().updateNotify).toBe('minor');
+  });
+
+  it('falls back to minor for an invalid level without dropping the privacy patterns', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    writeConfig({ updateNotify: 'bogus', privacy: { sensitivePathPatterns: ['zz'] } });
+
+    const config = loadQqConfig();
+
+    expect(config.updateNotify).toBe('minor');
+    expect(config.sensitivePathRegexes.some((regex) => regex.source === 'zz')).toBe(true);
+    expect(warn).not.toHaveBeenCalled();
   });
 });
 

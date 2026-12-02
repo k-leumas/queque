@@ -1913,6 +1913,7 @@ describe('runForegroundClient: update hint (quick 261117-jpp)', () => {
         isTTY: true,
         currentVersion: '0.0.0-test',
         cacheFile: expect.stringMatching(/\/queque\/update-check\.json$/),
+        notify: 'minor',
       }),
     );
   });
