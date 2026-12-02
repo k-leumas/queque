@@ -1,3 +1,5 @@
+## [0.11.11](https://github.com/k-leumas/queque/compare/v0.11.10...v0.11.11) (2026-12-02)
+
 ## [0.11.10](https://github.com/k-leumas/queque/compare/v0.11.9...v0.11.10) (2026-12-02)
 
 ### Bug Fixes
