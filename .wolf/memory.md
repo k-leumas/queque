@@ -1229,3 +1229,4 @@
 | 19:11 | renovate.json: weekly Monday schedule, 3-day minimumReleaseAge, grouped automerge for non-major (excl 0.x), release tooling + node manual; enabled repo allow_auto_merge | renovate.json | PR | ~800 |
 | 19:17 | renovate.json: :semanticCommitTypeAll(chore) so dep updates don't cut releases | renovate.json | PR #63 | ~300 |
 | 19:55 | #63: dropped .releaserc deps exclusion (noise handled by notifier instead); RELEASING.md dependency/noise section + fixed release type list | docs/RELEASING.md, .releaserc.json | PR #63 | ~1500 |
+| 20:50 | biome.json $schema -> local node_modules path so it never drifts from installed biome | biome.json | PR | ~200 |
