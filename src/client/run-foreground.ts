@@ -226,8 +226,11 @@ export async function runForegroundClient(args: ForegroundClientArgs): Promise<v
       // touches the network here, and nothing on the way to the first frame waits on the
       // daemon. The env + TTY gate runs in both, so a non-terminal or opted-out run does nothing.
       // The update level comes from config.json `updateNotify`, read in this fresh process.
+      // `off` closes the same gate QQ_NO_UPDATE_CHECK closes on this path: no cache read and no
+      // `update-hint` request, so `??` never starts a registry check (`qq doctor` still checks).
       const updateNotify = loadQqConfig().updateNotify;
       const updateGateOpen =
+        updateNotify !== 'off' &&
         updateCheckBlockedBy(process.env, process.stdout.isTTY === true) === null;
       const updateHint: string | undefined =
         (updateGateOpen

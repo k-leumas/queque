@@ -1224,3 +1224,4 @@
 | 14:44 | PR #4 biome 2.6.8: biome migrate, exclude CHANGELOG.md, format md/yaml/tests, fix noUnsafeOptionalChaining + useOptionalChain | biome.json, 25 files | pushed to PR | ~2000 |
 | 20:02 | planned quick 261201-rnc: updateNotify (all/minor/off) read-side filter for the ?? update line | .planning/quick/261201-rnc-update-notifier-show-hint-only-for-minor/261201-rnc-PLAN.md | plan written, frontmatter + structure valid | ~45k |
 | 20:08 | 261201-rnc task 1: updateNotify config key + shouldShowUpdate read-side filter in readUpdateHint, wired in run-foreground | src/shared/qq-config.ts, src/shared/update-check.ts, src/client/run-foreground.ts, 3 tests | 181 tests green, typecheck + biome clean | ~25k |
+| 20:09 | 261201-rnc task 2: updateNotify off closes the ?? update gate (no cache read, no update-hint request) | src/client/run-foreground.ts, tests/client-result.test.ts | 184 tests green | ~8k |
