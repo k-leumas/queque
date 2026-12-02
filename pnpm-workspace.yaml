@@ -1,3 +1,21 @@
+# Supply-chain hardening for installs.
+
+# Release-age cooldown: never resolve a version published less than 2 days ago.
+# Setting this explicitly also turns on minimumReleaseAgeStrict, so resolution
+# fails instead of silently installing a too-new version.
+# Renovate waits 3 days (renovate.json), so its PRs always clear this.
+minimumReleaseAge: 2880 # minutes
+
+# Fail if a package that previously published with provenance/trusted
+# publishing suddenly publishes without it (a common sign of a stolen token).
+trustPolicy: no-downgrade
+
+# Only direct dependencies may come from git URLs or raw tarballs (pnpm default).
+blockExoticSubdeps: true
+
+# Lifecycle scripts (postinstall etc.) are blocked for every dependency not
+# allowed below; an unreviewed build script fails the install (pnpm default).
+strictDepBuilds: true
 allowBuilds:
-  esbuild: true
-  lefthook: true
+  esbuild: true # native binary used by tsup
+  lefthook: true # downloads the git-hooks binary
