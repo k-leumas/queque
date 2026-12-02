@@ -1,3 +1,5 @@
+## [0.11.17](https://github.com/k-leumas/queque/compare/v0.11.16...v0.11.17) (2026-12-02)
+
 ## [0.11.16](https://github.com/k-leumas/queque/compare/v0.11.15...v0.11.16) (2026-12-02)
 
 ## [0.11.15](https://github.com/k-leumas/queque/compare/v0.11.14...v0.11.15) (2026-12-02)
