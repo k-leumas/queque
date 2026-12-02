@@ -42,7 +42,8 @@
 - **GSD plan checker:** R1 fails a `grep -c` line containing ` = N`, so use `grep -cE` or a separate criterion. R6 rejects `HEAD~N` and bare `git diff`. Cite earlier decisions as "Phase N decision M", never a bare `D-NN`. Keep the `tracer` task type. Fresh worktrees need `pnpm install --frozen-lockfile --offline`. The worktree Bash guard rejects compound git commands, so run them one by one.
 - **Docs:** write `qq init zsh && source ~/.zshrc`, never `>> ~/.zshrc`. Keep the README short and point it at docs/*.md with absolute GitHub URLs. Badges and the support table are guarded by tests/readme-badges.test.ts and follow the CI matrix and SHELL_SPECS. Lint workflows with actionlint, because Biome skips .yml.
 - biome >= 2.6 formats Markdown and YAML too; CHANGELOG.md is excluded in biome.json because semantic-release rewrites it with `*` bullets every release (biome wants `-`), which would fail `biome check .` after each release. (2026-11-21)
-- Renovate commits are `chore(deps)` (`:semanticCommitTypeAll(chore)`) and `.releaserc.json` skips releases for scope `deps` via `{chore, scope: null}` + `{chore, scope: "!deps"}` rules. commit-analyzer takes the HIGHEST matching release, so a `release: false` rule cannot override a broader `chore -> patch` rule; narrow the broad rule instead. (2026-12-02)
+- Release noise is handled in the update notifier (`updateNotify`, default minor/major only), NOT by suppressing releases: deps updates still ship as patch releases so fixes reach users. Renovate commits are `chore(deps)` (`:semanticCommitTypeAll(chore)`); `.releaserc.json` releases a patch for every type. See docs/RELEASING.md "Dependency updates and release noise". (2026-12-02)
+- semantic-release commit-analyzer takes the HIGHEST matching release among releaseRules, so a `release: false` rule cannot override a broader `chore -> patch` rule; narrow the broad rule instead (e.g. `{scope: null}` + `{scope: "!deps"}`). (2026-12-02)
 
 ## Do-Not-Repeat
 
