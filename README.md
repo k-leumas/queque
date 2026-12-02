@@ -15,7 +15,7 @@
 
 You're halfway through a command and realize you don't remember the rest. Don't open a browser. Keep typing what you mean, add `??`, and pick the command you were looking for. It lands right back in your buffer, ready to read, edit or run.
 
-**QueQue** *(kew-kew)* is short for *question question*: the `??` you type to call it, and the `qq` you run to set it up.
+**QueQue** _(kew-kew)_ is short for _question question_: the `??` you type to call it, and the `qq` you run to set it up.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/k-leumas/queque/main/assets/demo-run.svg" alt="Typing 'find the 10 biggest files here??' opens a picker of three commands; choosing the first puts it in the shell buffer with a comment, and pressing Enter runs it" width="640">
@@ -23,14 +23,14 @@ You're halfway through a command and realize you don't remember the rest. Don't 
 
 ## You type → you get
 
-| You type | You get, for example |
-| --- | --- |
-| `git stash only the staged stuff??` | `git stash push --staged` |
-| `docker logs follow the api container??` | `docker logs -f api` |
-| `find the 10 biggest files here??` | `du -ah . \| sort -rh \| head -10` |
-| `what's listening on port 8080??` | `lsof -i :8080` |
-| `convert demo.mov to mp4??` | `ffmpeg -i demo.mov -c:v libx264 -c:a aac demo.mp4` |
-| `print every name in users.json??` | `jq -r '.[].name' users.json` |
+| You type                                 | You get, for example                                |
+| ---------------------------------------- | --------------------------------------------------- |
+| `git stash only the staged stuff??`      | `git stash push --staged`                           |
+| `docker logs follow the api container??` | `docker logs -f api`                                |
+| `find the 10 biggest files here??`       | `du -ah . \| sort -rh \| head -10`                  |
+| `what's listening on port 8080??`        | `lsof -i :8080`                                     |
+| `convert demo.mov to mp4??`              | `ffmpeg -i demo.mov -c:v libx264 -c:a aac demo.mp4` |
+| `print every name in users.json??`       | `jq -r '.[].name' users.json`                       |
 
 You get a few options to choose from, each with a one-line explanation. Exact suggestions vary by model.
 
