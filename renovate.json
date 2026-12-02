@@ -12,5 +12,32 @@
     "**/__fixtures__/**",
     ".planning/spikes/**",
     ".claude/skills/**/sources/**"
+  ],
+  "schedule": ["* 0-5 * * 1"],
+  "minimumReleaseAge": "3 days",
+  "packageRules": [
+    {
+      "description": "Weekly group of non-major updates, automerged once ci-ok passes. Pre-1.0 packages (e.g. @anthropic-ai/sdk) can break on a minor bump, so they stay out.",
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "matchCurrentVersion": "!/^0/",
+      "groupName": "weekly non-major dependencies",
+      "automerge": true
+    },
+    {
+      "description": "Release tooling only runs on a real release, which PR CI does not exercise: own PR, reviewed by hand.",
+      "matchPackageNames": [
+        "semantic-release",
+        "@semantic-release/**",
+        "justintime50/homebrew-releaser"
+      ],
+      "groupName": "release tooling",
+      "automerge": false
+    },
+    {
+      "description": "Node runtime bumps are reviewed by hand.",
+      "matchDepNames": ["node"],
+      "groupName": null,
+      "automerge": false
+    }
   ]
 }

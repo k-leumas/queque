@@ -1226,3 +1226,4 @@
 | 20:08 | 261201-rnc task 1: updateNotify config key + shouldShowUpdate read-side filter in readUpdateHint, wired in run-foreground | src/shared/qq-config.ts, src/shared/update-check.ts, src/client/run-foreground.ts, 3 tests | 181 tests green, typecheck + biome clean | ~25k |
 | 20:09 | 261201-rnc task 2: updateNotify off closes the ?? update gate (no cache read, no update-hint request) | src/client/run-foreground.ts, tests/client-result.test.ts | 184 tests green | ~8k |
 | 20:11 | 261201-rnc task 3: documented updateNotify (CONFIGURATION.md row, config.example.json, PRIVACY.md frequency fix); cerebrum Update notifier note | docs/CONFIGURATION.md, docs/PRIVACY.md, docs/config.example.json, .wolf/cerebrum.md | biome formatted | ~6k |
+| 19:11 | renovate.json: weekly Monday schedule, 3-day minimumReleaseAge, grouped automerge for non-major (excl 0.x), release tooling + node manual; enabled repo allow_auto_merge | renovate.json | PR | ~800 |
