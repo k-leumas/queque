@@ -155,6 +155,10 @@
 
 - `homebrew-smoke-docker.test.ts` — The Homebrew install smoke (scripts/smoke-homebrew-docker.sh) gates every release. Only the (~1571 tok)
 
+## .github/
+
+- `CODEOWNERS` — Code owners by area (shell, providers, daemon/contracts, CI/release); all @samuelmburu for now. Used to dogfood review-flags reviewer standing. (~200 tok)
+
 ## .github/workflows/
 
 - `ci.yml` — Push and PR CI (D-14). Runs on every branch push, every pull_request and on demand. (~1850 tok)

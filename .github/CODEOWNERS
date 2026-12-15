@@ -1,0 +1,23 @@
+# Code owners for QueQue. GitHub reads this file from the base branch of each PR.
+# The last matching pattern wins, so broad rules go first and specific ones after.
+# Owners need write access to the repo; teams must be visible and have write access.
+
+# Default owner for everything
+*                       @samuelmburu
+
+# Shell integration (ZLE widget, bash and fish ports)
+/shell/                 @samuelmburu
+
+# Model providers and prompt steering
+/src/providers/         @samuelmburu
+
+# Background daemon and IPC contracts
+/src/daemon/            @samuelmburu
+/src/contracts/         @samuelmburu
+
+# CI, release and packaging
+/.github/               @samuelmburu
+/.releaserc.json        @samuelmburu
+/scripts/               @samuelmburu
+/package.json           @samuelmburu
+/pnpm-lock.yaml         @samuelmburu

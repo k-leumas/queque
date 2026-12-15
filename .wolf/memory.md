@@ -1230,3 +1230,4 @@
 | 19:17 | renovate.json: :semanticCommitTypeAll(chore) so dep updates don't cut releases | renovate.json | PR #63 | ~300 |
 | 19:55 | #63: dropped .releaserc deps exclusion (noise handled by notifier instead); RELEASING.md dependency/noise section + fixed release type list | docs/RELEASING.md, .releaserc.json | PR #63 | ~1500 |
 | 20:50 | biome.json $schema -> local node_modules path so it never drifts from installed biome | biome.json | PR | ~200 |
+| 19:06 | Added .github/CODEOWNERS (all areas @samuelmburu) to dogfood review-flags reviewer standing | .github/CODEOWNERS, .wolf/anatomy.md | PR | ~400 |
