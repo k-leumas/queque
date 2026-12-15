@@ -320,5 +320,54 @@
     "release_clones": 0,
     "adjusted_count": 0,
     "adjusted_uniques": 0
+  },
+  "2026-12-07": {
+    "count": 18,
+    "uniques": 10,
+    "release_clones": 1,
+    "adjusted_count": 17,
+    "adjusted_uniques": 9
+  },
+  "2026-12-08": {
+    "count": 1,
+    "uniques": 1,
+    "release_clones": 0,
+    "adjusted_count": 1,
+    "adjusted_uniques": 1
+  },
+  "2026-12-09": {
+    "count": 0,
+    "uniques": 0,
+    "release_clones": 0,
+    "adjusted_count": 0,
+    "adjusted_uniques": 0
+  },
+  "2026-12-10": {
+    "count": 0,
+    "uniques": 0,
+    "release_clones": 0,
+    "adjusted_count": 0,
+    "adjusted_uniques": 0
+  },
+  "2026-12-11": {
+    "count": 0,
+    "uniques": 0,
+    "release_clones": 0,
+    "adjusted_count": 0,
+    "adjusted_uniques": 0
+  },
+  "2026-12-12": {
+    "count": 2,
+    "uniques": 2,
+    "release_clones": 0,
+    "adjusted_count": 2,
+    "adjusted_uniques": 2
+  },
+  "2026-12-13": {
+    "count": 0,
+    "uniques": 0,
+    "release_clones": 0,
+    "adjusted_count": 0,
+    "adjusted_uniques": 0
   }
 }
