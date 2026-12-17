@@ -25,10 +25,10 @@ const buildId = `${version}+${commit}.${Date.now().toString(36)}`;
  * (`phx_…`); tests/telemetry-key.test.ts rejects anything but empty or `phc_…`.
  * QQ_TELEMETRY_KEY still overrides it at runtime (tests, forks).
  *
- * TODO(samuel): create a dedicated "QueQue CLI" project in PostHog Cloud EU and paste its
- * project API key here. Don't reuse the k-leumas.com website project.
+ * The project is "queque - telemetry" (PostHog Cloud EU, id 327697), kept apart from the
+ * k-leumas.com website project.
  */
-export const POSTHOG_PROJECT_KEY = '';
+export const POSTHOG_PROJECT_KEY = 'phc_BGfgSw72trU7GPNxDp74s46BR3wCf2sUyxBbFowast7h';
 
 export default defineConfig({
   // Two outputs (quick 261011-jbh, LD-2). main.js is a built-in-only launcher: bin, the zsh
