@@ -1053,6 +1053,7 @@
 - `telemetry-contract.test.ts` — Allow-list, forbidden-field, free-form-value, pinned-keys and no-timing (recursive schema walk) tests (10-04). (~3626 tok)
 - `telemetry-endpoint.test.ts` — Endpoint resolution under the vitest defines (empty key, `http://127.0.0.1:9`): overrides, trimming, trailing slashes, rejected keys and hosts (10-04). (~642 tok)
 - `telemetry-events.test.ts` — Provider kind, builders, client gate (no config, disabled, DO_NOT_TRACK, QQ_TELEMETRY=0, CI), sender timeout and real-server delivery, and the end-to-end leak test (`secret-token-xyz`, `/home/alice`, kubectl, ENOENT) (10-10). (~3877 tok)
+- `telemetry-key.test.ts` — Guards tsup.config.ts POSTHOG_PROJECT_KEY: declared once, empty or `phc_…` (never `phx_`), wired to __QUEQUE_TELEMETRY_KEY__. (~350 tok)
 - `telemetry-ipc.test.ts` — Telemetry IPC kinds against a real socket server, the telemetry pong flag, fetch-error errorKind parsing, and the shutdownDaemon flush order and 1 s bound (fake setTimeout) (10-06). (~2611 tok)
 - `tool-awareness.test.ts` — Characterization tests for missing-tool semantics, installer choice, package aliases, install forms/wrapping/blocked plans and annotateCandidates (incl. CR-02: no install form for a wrapper option value such as `sudo --user root`). (~3573 tok)
 - `tool-handoff.test.ts` — readToolHandoff — reads the zsh-written session-dir handoff into a ToolInventory. (~1431 tok)

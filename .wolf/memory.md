@@ -1230,3 +1230,5 @@
 | 19:17 | renovate.json: :semanticCommitTypeAll(chore) so dep updates don't cut releases | renovate.json | PR #63 | ~300 |
 | 19:55 | #63: dropped .releaserc deps exclusion (noise handled by notifier instead); RELEASING.md dependency/noise section + fixed release type list | docs/RELEASING.md, .releaserc.json | PR #63 | ~1500 |
 | 20:50 | biome.json $schema -> local node_modules path so it never drifts from installed biome | biome.json | PR | ~200 |
+| 16:55 | Hoisted POSTHOG_PROJECT_KEY in tsup.config.ts (committed, brew builds from source) + guard test; key still empty pending a dedicated PostHog project | tsup.config.ts, tests/telemetry-key.test.ts | draft PR | ~2500 |
+| 17:10 | Baked PostHog key of project 'queque - telemetry' (EU, id 327697) into POSTHOG_PROJECT_KEY | tsup.config.ts | PR #77 | ~800 |

@@ -78,6 +78,7 @@
 - [2026-11-18] Nightly `live-cli` installs the latest @anthropic-ai/claude-code unpinned, to catch Claude Code drift within a day; its `claude --version` step names the version in a red run.
 - [2026-11-14] D-12 final: bash <5.0 prints one startup line and binds nothing. `qq init` refuses it and doctor fails it. Don't bring back old-bash `??` bindings.
 - [2026-10-30] The pong carries a `build` id, and a rebuilt CLI replaces the running daemon.
+- [2026-12-17] Telemetry key lives in tsup.config.ts POSTHOG_PROJECT_KEY, committed (not CI env: brew builds from source). Project: 'queque - telemetry' (EU, id 327697), not the k-leumas.com site project (196135). The consent prompt runs even keyless, so saved yeses exist with no data.
 - [2026-10-30] Telemetry key left empty for now (backend still open). A consent "yes" carries over to a keyed build.
 - [2026-10-29] CI: `ci-ok` is the only required check. No Docker smoke in pre-push. A failed smoke opens an auto-revert PR, where "green" means the whole run passed.
 - [2026-10-18] Ollama/OpenAI cut-offs: structured schema, 16k ceiling, thinking off, one silent retry.
