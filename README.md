@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@k-leumas/queque-cli"><img src="https://img.shields.io/npm/v/@k-leumas/queque-cli?label=qq&color=d75f00" alt="npm version"></a>
-  <a href="https://www.npmjs.com/package/@k-leumas/queque-cli"><img src="https://img.shields.io/npm/dm/@k-leumas/queque-cli?label=installs&color=d75f00" alt="npm installs per month"></a>
+  <a href="https://www.npmjs.com/package/@k-leumas/queque-cli"><img src="https://img.shields.io/npm/dm/@k-leumas/queque-cli?label=downloads&color=d75f00" alt="npm downloads per month"></a>
   <a href="https://github.com/k-leumas/queque/actions/workflows/ci.yml"><img src="https://github.com/k-leumas/queque/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <!-- Uncomment once worker/ is deployed (see worker/README.md):
   <a href="https://github.com/k-leumas/queque/blob/main/docs/PRIVACY.md#update-check"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fqueque-updates.YOU.workers.dev%2Fv1%2Fbadge%2Factive" alt="daily active installs"></a>
