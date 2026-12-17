@@ -974,7 +974,7 @@
 - `telemetry-endpoint.ts` — resolveTelemetryEndpoint(env): baked host/key with usableSecret QQ_TELEMETRY_HOST/QQ_TELEMETRY_KEY overrides; null for an empty or non-phc_ key, a non-http(s) host, or a host with credentials (10-04). (~407 tok)
 - `tool-awareness.ts` — ToolInventory, isInstalled (commands|functions+aliases), missingTools, installer choice (`pickInstaller`, `INSTALL_COMMANDS`, `LINUX_INSTALLER_ORDER`), per-installer `PACKAGE_ALIASES` (brew/apt/dnf/pacman maps; null = no package installs that binary) + `packageFor(tool, installer)` (Homebrew-aliased tools with no Linux entry are null, never guessed), `SAFE_PACKAGE_NAME_RE`, `buildInstallForm`/`planInstall` (brace-wraps lists, blocks unsafe words/unknown packages/comments/heredocs); `annotateCandidates(…, platform)` attaches `install` to flagged candidates. (~2000 tok)
 - `tool-catalog.ts` — Shipped 196-name allow list of notable CLI tools (spike 003 seed, frozen), `CATALOG_SET`, `installedCatalogTools(isInstalled)` (sorted in Node), shape constants `TOOL_NAME_RE` / `TOOL_NAME_MAX_LENGTH` (64) / `INSTALLED_TOOLS_MAX` (512). Zero imports. (~1000 tok)
-- `update-check.ts` — Update notifier (quick 261117-jpp): env + TTY gate, semver compareVersions/isNewerVersion, shouldShowUpdate(latest, current, updateNotify) (quick 261201-rnc: `minor` hides patch and same-minor prereleases), registry fetch, private update-check.json cache, daemon createUpdateChecker (prepares the line for any newer version), client readUpdateHint (read-side level filter, `off` skips the cache read). (~4900 tok)
+- `update-check.ts` — Update notifier (quick 261117-jpp): env + TTY gate, semver compareVersions/isNewerVersion, shouldShowUpdate(latest, current, updateNotify) (quick 261201-rnc: `minor` hides patch and same-minor prereleases), registry fetch, private update-check.json cache, daemon createUpdateChecker (prepares the line for any newer version), client readUpdateHint (read-side level filter, `off` skips the cache read). Quick 261217-upg: UPDATE_ENDPOINT_URL (own Worker, '' = registry only), updateUserAgent, endpoint-first fetch with registry fallback, DO_NOT_TRACK skips the endpoint. (~5600 tok)
 
 ## src/shims/
 
@@ -1086,3 +1086,13 @@
 ## tests/setup/
 
 - `scrub-git-env.ts` — git exports these into hook processes (lefthook's pre-push runs this suite), most visibly (~292 tok)
+
+## worker/
+
+- `README.md` — Deploy steps, stats queries and shields endpoint badges for the queque-updates Worker (quick 261217-upg). (~900 tok)
+- `schema.sql` — D1 table `daily(day, version, os, method, n)`. (~120 tok)
+- `wrangler.jsonc` — Worker config: name queque-updates, D1 binding DB (id placeholder). (~150 tok)
+
+## worker/src/
+
+- `index.js` — Cloudflare Worker: /v1/latest (npm latest, counts UA version/os/method per day), /v1/badge/active, /v1/badge/versions, /v1/stats (STATS_TOKEN). (~1700 tok)
