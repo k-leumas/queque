@@ -27,11 +27,13 @@ import {
   readUpdateHint,
   shouldShowUpdate,
   UPDATE_CHECK_INTERVAL_MS,
+  UPDATE_ENDPOINT_URL,
   UPDATE_REGISTRY_URL,
   type UpdateCache,
   type UpdateStatus,
   updateCacheDir,
   updateCheckBlockedBy,
+  updateUserAgent,
   writeUpdateCache,
 } from '../src/shared/update-check.js';
 
@@ -124,6 +126,85 @@ describe('nodeFloor / nodeBelowFloor', () => {
     expect(nodeBelowFloor('24', '24.0.0')).toBe(false);
     expect(nodeBelowFloor('22.12', '22.5.0')).toBe(true);
     expect(nodeBelowFloor('22.12', '23.0.0')).toBe(false);
+  });
+});
+
+const ENDPOINT = 'https://qq.example.test/v1/latest';
+
+describe('updateUserAgent', () => {
+  it('names only version, platform and install method', () => {
+    expect(updateUserAgent('0.12.6', 'darwin', 'brew')).toBe('qq/0.12.6 (darwin; brew)');
+    expect(updateUserAgent('1.0.0-rc.1', 'linux', 'windows-node')).toBe(
+      'qq/1.0.0-rc.1 (linux; windows-node)',
+    );
+  });
+
+  it('replaces anything outside the allow list', () => {
+    expect(updateUserAgent('x;y', 'Darwin OS', 'a/b')).toBe('qq/0.0.0 (unknown; unknown)');
+  });
+
+  it('adds `; new` only for a first check', () => {
+    expect(updateUserAgent('0.12.6', 'linux', 'npm', true)).toBe('qq/0.12.6 (linux; npm; new)');
+    expect(updateUserAgent('0.12.6', 'linux', 'npm', false)).toBe('qq/0.12.6 (linux; npm)');
+  });
+});
+
+describe('UPDATE_ENDPOINT_URL', () => {
+  it('is empty or an https /v1/latest URL', () => {
+    if (UPDATE_ENDPOINT_URL !== '') {
+      const url = new URL(UPDATE_ENDPOINT_URL);
+      expect(url.protocol).toBe('https:');
+      expect(url.pathname).toBe('/v1/latest');
+    }
+  });
+});
+
+describe('fetchLatestRelease with an endpoint', () => {
+  const endpoint = { url: ENDPOINT, userAgent: 'qq/0.12.6 (darwin; brew)' };
+
+  it('asks the endpoint first, with the User-Agent and nothing else', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => jsonResponse({ version: '0.13.0' }));
+    await expect(fetchLatestRelease(fetchImpl, 1500, endpoint)).resolves.toEqual({
+      latest: '0.13.0',
+      enginesNode: null,
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchImpl.mock.calls[0] ?? [];
+    expect(url).toBe(ENDPOINT);
+    expect(init?.headers).toEqual({
+      accept: 'application/json',
+      'user-agent': 'qq/0.12.6 (darwin; brew)',
+    });
+  });
+
+  it('falls back to the registry, without the User-Agent, when the endpoint fails', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async (input) =>
+      input === ENDPOINT
+        ? jsonResponse({ error: 'down' }, 503)
+        : jsonResponse({ version: '0.13.0', engines: { node: '>=24' } }),
+    );
+    await expect(fetchLatestRelease(fetchImpl, 1500, endpoint)).resolves.toEqual({
+      latest: '0.13.0',
+      enginesNode: '>=24',
+    });
+    expect(fetchImpl.mock.calls.map((c) => c[0])).toEqual([ENDPOINT, UPDATE_REGISTRY_URL]);
+    expect(fetchImpl.mock.calls[1]?.[1]?.headers).toEqual({ accept: 'application/json' });
+  });
+
+  it('falls back when the endpoint rejects or answers garbage', async () => {
+    const rejecting = vi.fn<typeof fetch>(async (input) => {
+      if (input === ENDPOINT) throw new Error('offline');
+      return jsonResponse({ version: '0.13.0' });
+    });
+    await expect(fetchLatestRelease(rejecting, 1500, endpoint)).resolves.toMatchObject({
+      latest: '0.13.0',
+    });
+    const garbage = vi.fn<typeof fetch>(async (input) =>
+      input === ENDPOINT ? jsonResponse({ version: 'nope' }) : jsonResponse({ version: '0.13.0' }),
+    );
+    await expect(fetchLatestRelease(garbage, 1500, endpoint)).resolves.toMatchObject({
+      latest: '0.13.0',
+    });
   });
 });
 
@@ -267,6 +348,7 @@ describe('createUpdateChecker', () => {
       fetchImpl?: typeof fetch;
       install?: InstallInfo;
       nodeVersion?: string;
+      endpointUrl?: string;
     } = {},
   ) {
     const fetchImpl =
@@ -284,6 +366,8 @@ describe('createUpdateChecker', () => {
       nodeVersion: options.nodeVersion ?? '24.14.1',
       detectInstall: detect,
       fetchTimeoutMs: 50,
+      endpointUrl: options.endpointUrl ?? '',
+      platform: 'darwin',
     });
     return { checker, fetchImpl, detect };
   }
@@ -312,6 +396,36 @@ describe('createUpdateChecker', () => {
     return readUpdateHint({ env, isTTY, cacheFile, currentVersion, notify });
   }
 
+  it('marks the first check on a machine as new (no update cache yet)', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => jsonResponse({ version: '0.11.0' }));
+    const { checker } = makeChecker({ fetchImpl, endpointUrl: ENDPOINT });
+    await checker.prepare();
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(ENDPOINT);
+    expect(fetchImpl.mock.calls[0]?.[1]?.headers).toMatchObject({
+      'user-agent': 'qq/0.10.5 (darwin; brew; new)',
+    });
+  });
+
+  it('does not mark later checks or upgrades as new (the cache survives upgrades)', async () => {
+    seed({ checkedAt: now - 2 * UPDATE_CHECK_INTERVAL_MS, latest: '0.10.5' });
+    const fetchImpl = vi.fn<typeof fetch>(async () => jsonResponse({ version: '0.11.0' }));
+    const { checker } = makeChecker({ fetchImpl, endpointUrl: ENDPOINT });
+    await checker.prepare();
+    expect(fetchImpl.mock.calls[0]?.[1]?.headers).toMatchObject({
+      'user-agent': 'qq/0.10.5 (darwin; brew)',
+    });
+  });
+
+  it('skips the endpoint and asks the registry when DO_NOT_TRACK is set', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => jsonResponse({ version: '0.11.0' }));
+    const { checker } = makeChecker({
+      fetchImpl,
+      endpointUrl: ENDPOINT,
+      env: { DO_NOT_TRACK: '1' },
+    });
+    await checker.prepare();
+    expect(fetchImpl.mock.calls.map((c) => c[0])).toEqual([UPDATE_REGISTRY_URL]);
+  });
   it('hides a patch release under minor, shows it under all, and shows nothing under off', () => {
     seed({ latest: '0.10.6', hint: LINE });
     expect(take({}, true, '0.10.5', 'minor')).toBeNull();

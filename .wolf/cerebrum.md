@@ -45,6 +45,8 @@
 - Release noise is handled in the update notifier (`updateNotify`, default minor/major only), NOT by suppressing releases: deps updates still ship as patch releases so fixes reach users. Renovate commits are `chore(deps)` (`:semanticCommitTypeAll(chore)`); `.releaserc.json` releases a patch for every type. See docs/RELEASING.md "Dependency updates and release noise". (2026-12-02)
 - semantic-release commit-analyzer takes the HIGHEST matching release among releaseRules, so a `release: false` rule cannot override a broader `chore -> patch` rule; narrow the broad rule instead (e.g. `{scope: null}` + `{scope: "!deps"}`). (2026-12-02)
 
+- **Active installs** (2026-12-17, quick 261217-upg): measured by the update check, not telemetry. It asks worker/ (Cloudflare Worker + D1) first and the Worker counts requests per day by UA version/os/method; one check per install per 24 h, so a day's sum ~ daily actives. UPDATE_ENDPOINT_URL is committed in source, never a build env var: the Homebrew formula builds from the source tarball with tsup, so build-time env never reaches brew installs. Same reason applies to the PostHog key.
+
 ## Do-Not-Repeat
 
 - [2026-11-21] Never rely on a test file's own import of a builtin staying real while the same file `vi.mock`s it (vitest >= 4.1 mocks it there too). Take the real one with `vi.importActual`.

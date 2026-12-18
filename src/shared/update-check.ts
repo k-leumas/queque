@@ -1,4 +1,12 @@
-import { lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { z } from 'zod';
 import { type InstallInfo, NPM_PACKAGE } from './install-detect.js';
@@ -25,6 +33,15 @@ import { flagSet } from './telemetry-config.js';
  */
 
 export const UPDATE_REGISTRY_URL = `https://registry.npmjs.org/${NPM_PACKAGE}/latest`;
+/**
+ * QueQue's own update endpoint (worker/ in this repo), or '' to ask the npm registry directly.
+ * It answers with the same body as UPDATE_REGISTRY_URL and counts one request per install per
+ * day by version, OS and install method, which is how active installs are measured. Every
+ * failure falls back to the registry, so an outage only costs the 1.5 s timeout in the
+ * background. DO_NOT_TRACK skips it and goes straight to the registry.
+ * TODO(samuel): set this to the deployed Worker's `/v1/latest` URL (see worker/README.md).
+ */
+export const UPDATE_ENDPOINT_URL = '';
 /** How often the registry is asked. */
 export const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const UPDATE_FETCH_TIMEOUT_MS = 1500;
@@ -99,6 +116,26 @@ function compareIdentifiers(a: string, b: string): -1 | 0 | 1 {
     return aNumeric ? -1 : 1;
   }
   return a < b ? -1 : a > b ? 1 : 0;
+}
+
+const USER_AGENT_PART_RE = /^[a-z0-9-]{1,16}$/;
+
+/**
+ * The User-Agent for QueQue's endpoint: `qq/<version> (<platform>; <install method>)`, e.g.
+ * `qq/0.12.6 (darwin; brew)`, plus `; new` on this machine's first check ever (no update cache
+ * yet), which is how the endpoint counts installs apart from upgrades: brew and npm upgrades
+ * keep the cache in the home directory. Nothing else: no id, no query text, no paths. A part
+ * that does not fit the allow list becomes `unknown`.
+ */
+export function updateUserAgent(
+  version: string,
+  platform: string,
+  method: string,
+  firstCheck = false,
+): string {
+  const safe = (part: string): string => (USER_AGENT_PART_RE.test(part) ? part : 'unknown');
+  const ver = parseVersion(version) === null ? '0.0.0' : version;
+  return `qq/${ver} (${safe(platform)}; ${safe(method)}${firstCheck ? '; new' : ''})`;
 }
 
 /** Semver precedence of `a` against `b`, or null when either is not plain semver. */
@@ -214,18 +251,46 @@ const registryVersionSchema = z.object({
 });
 const enginesNodeSchema = z.string().max(VERSION_MAX).regex(PRINTABLE_RE);
 
+/** Where to ask first: QueQue's endpoint and the User-Agent to send it. */
+export interface UpdateEndpoint {
+  url: string;
+  userAgent: string;
+}
+
 /**
- * The registry's latest version and its `engines.node`, or null on any failure (offline, a
- * timeout, a non-200 reply, a malformed body). An invalid engines value becomes null and
- * never rejects the version. The body is never logged.
+ * The latest version and its `engines.node`, or null on any failure (offline, a timeout, a
+ * non-200 reply, a malformed body). With an endpoint it asks QueQue's endpoint first and falls
+ * back to the npm registry on any failure. An invalid engines value becomes null and never
+ * rejects the version. The body is never logged.
  */
 export async function fetchLatestRelease(
   fetchImpl: typeof fetch,
   timeoutMs: number,
+  endpoint: UpdateEndpoint | null = null,
+): Promise<{ latest: string; enginesNode: string | null } | null> {
+  if (endpoint !== null) {
+    const viaEndpoint = await fetchLatestFrom(fetchImpl, timeoutMs, endpoint.url, {
+      accept: 'application/json',
+      'user-agent': endpoint.userAgent,
+    });
+    if (viaEndpoint !== null) {
+      return viaEndpoint;
+    }
+  }
+  return fetchLatestFrom(fetchImpl, timeoutMs, UPDATE_REGISTRY_URL, {
+    accept: 'application/json',
+  });
+}
+
+async function fetchLatestFrom(
+  fetchImpl: typeof fetch,
+  timeoutMs: number,
+  url: string,
+  headers: Record<string, string>,
 ): Promise<{ latest: string; enginesNode: string | null } | null> {
   try {
-    const res = await fetchImpl(UPDATE_REGISTRY_URL, {
-      headers: { accept: 'application/json' },
+    const res = await fetchImpl(url, {
+      headers,
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) {
@@ -395,6 +460,10 @@ export interface UpdateCheckerDeps {
   nodeVersion: string;
   detectInstall: () => Promise<InstallInfo>;
   fetchTimeoutMs?: number;
+  /** QueQue's update endpoint; defaults to UPDATE_ENDPOINT_URL. '' means the registry only. */
+  endpointUrl?: string;
+  /** Defaults to process.platform; only used in the endpoint's User-Agent. */
+  platform?: string;
 }
 
 export interface UpdateChecker {
@@ -435,9 +504,23 @@ export function createUpdateChecker(deps: UpdateCheckerDeps): UpdateChecker {
   const refresh = (): Promise<void> => {
     inFlight ??= (async () => {
       try {
+        const endpointUrl = deps.endpointUrl ?? UPDATE_ENDPOINT_URL;
+        const endpoint =
+          endpointUrl === '' || flagSet(deps.env.DO_NOT_TRACK)
+            ? null
+            : {
+                url: endpointUrl,
+                userAgent: updateUserAgent(
+                  deps.currentVersion,
+                  deps.platform ?? process.platform,
+                  (await installInfo()).method,
+                  !existsSync(deps.cacheFile),
+                ),
+              };
         const result = await fetchLatestRelease(
           deps.fetchImpl,
           deps.fetchTimeoutMs ?? UPDATE_FETCH_TIMEOUT_MS,
+          endpoint,
         );
         // A failed fetch keeps the previous latest and still sets checkedAt: retry in the next
         // window.

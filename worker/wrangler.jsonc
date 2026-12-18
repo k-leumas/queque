@@ -1,0 +1,18 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "queque-updates",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "queque-updates",
+      // Paste the id that `wrangler d1 create queque-updates` prints.
+      "database_id": "REPLACE_WITH_D1_ID"
+    }
+  ]
+  // Optional, for a stable URL on your own domain instead of *.workers.dev:
+  // "routes": [{ "pattern": "qq.k-leumas.com", "custom_domain": true }]
+}

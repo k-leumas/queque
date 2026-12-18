@@ -1230,3 +1230,5 @@
 | 19:17 | renovate.json: :semanticCommitTypeAll(chore) so dep updates don't cut releases | renovate.json | PR #63 | ~300 |
 | 19:55 | #63: dropped .releaserc deps exclusion (noise handled by notifier instead); RELEASING.md dependency/noise section + fixed release type list | docs/RELEASING.md, .releaserc.json | PR #63 | ~1500 |
 | 20:50 | biome.json $schema -> local node_modules path so it never drifts from installed biome | biome.json | PR | ~200 |
+| 16:50 | Update check asks own Worker (worker/) first with `qq/<ver> (<os>; <method>)` UA for active-install counts; registry fallback; DO_NOT_TRACK skips; README installs + star badges; PRIVACY.md | src/shared/update-check.ts, worker/, README.md, docs/PRIVACY.md | draft PR, URL pending deploy | ~9000 |
+| 23:15 | Update-check UA adds `; new` on a machine's first check (no update cache); Worker counts `installs` per method so upgrades never count | src/shared/update-check.ts, worker/, docs | PR #76 | ~4000 |

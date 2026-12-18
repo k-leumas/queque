@@ -29,7 +29,9 @@ See [docs/EXTENSIONS.md](EXTENSIONS.md) for the expansion path (local learning, 
 
 QueQue tells you when a newer qq exists, with one dim line in `??` and an `update` row in `qq doctor`.
 
-**What is sent.** One HTTPS GET of `https://registry.npmjs.org/@k-leumas/queque-cli/latest`. It carries no query text, no install id and no custom headers. npm sees your IP address and that the package was looked up, as it does for any `npm install`.
+**What is sent.** One HTTPS GET to QueQue's update endpoint, a small Cloudflare Worker whose code is in [worker/](../worker/). It carries one header that identifies the request: `User-Agent: qq/<version> (<platform>; <install method>)`, for example `qq/0.12.6 (darwin; brew)`. On a machine's first check ever (no update cache yet) it ends in `; new`, which is how new installs are counted apart from upgrades. No query text, no install id, no paths, no API keys. The Worker passes back npm's latest version and adds 1 to a daily count for that version, platform and install method (and to an install count when the request is marked new). It does not store your IP address or anything else about the request; Cloudflare sees your IP address to serve it, as any website does. Those daily counts are how QueQue knows how many installs are active and which versions they run.
+
+If the endpoint fails for any reason, QueQue asks `https://registry.npmjs.org/@k-leumas/queque-cli/latest` instead, with no custom headers. With `DO_NOT_TRACK` set (any value other than empty, `0` or `false`) QueQue skips the endpoint and asks npm directly.
 
 **When.** At most once every 24 hours, from the background daemon, and only after you opened `??` in a terminal. `??` never waits for it: one `??` starts the check, and every later `??` shows the line until you upgrade. A failed check (offline, a timeout, an unexpected reply) stays silent and is retried the next day. `qq doctor` runs the same check when the saved result is older than 24 hours.
 
