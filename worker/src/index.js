@@ -4,9 +4,12 @@
  * GET /v1/latest          The npm registry's `latest` document for qq, trimmed to
  *                         { version, engines }. Each request adds 1 to today's row for the
  *                         caller's version, OS and install method, read from the User-Agent
- *                         `qq/<version> (<platform>; <method>)`. qq asks at most once a day per
- *                         install, so requests per day ~ daily active installs. No IP, no id,
- *                         no headers other than the User-Agent are read or stored.
+ *                         `qq/<version> (<platform>; <method>[; new])`. qq asks at most once a
+ *                         day per install, so n per day ~ daily active installs. `; new` marks a
+ *                         machine's first check ever and adds 1 to `installs`; upgrades keep
+ *                         qq's cache, so they never count as installs. No IP, no id, no headers
+ *                         other than the User-Agent are read or stored.
+ * GET /v1/badge/installs  shields.io endpoint JSON: all-time installs (first checks).
  * GET /v1/badge/active    shields.io endpoint JSON: average daily active installs over the
  *                         last 7 complete UTC days.
  * GET /v1/badge/versions  shields.io endpoint JSON: share of active installs on the latest version.
@@ -17,7 +20,7 @@
 const PACKAGE = '@k-leumas/queque-cli';
 const REGISTRY_LATEST = `https://registry.npmjs.org/${PACKAGE}/latest`;
 const UA_RE =
-  /^qq\/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]{1,32})?) \(([a-z0-9-]{1,16}); ([a-z0-9-]{1,16})\)$/;
+  /^qq\/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]{1,32})?) \(([a-z0-9-]{1,16}); ([a-z0-9-]{1,16})(; new)?\)$/;
 const PLATFORMS = new Set(['darwin', 'linux', 'win32', 'freebsd', 'openbsd', 'unknown']);
 const METHODS = new Set([
   'brew',
@@ -44,11 +47,12 @@ function json(body, init = {}) {
 export function parseUserAgent(ua) {
   const m = UA_RE.exec(ua ?? '');
   if (m === null) return null;
-  const [, version, os, method] = m;
+  const [, version, os, method, fresh] = m;
   return {
     version,
     os: PLATFORMS.has(os) ? os : 'unknown',
     method: METHODS.has(method) ? method : 'unknown',
+    isNew: fresh !== undefined,
   };
 }
 
@@ -75,10 +79,10 @@ async function latestFromRegistry(ctx) {
 function record(env, caller) {
   const day = new Date().toISOString().slice(0, 10);
   return env.DB.prepare(
-    `INSERT INTO daily (day, version, os, method, n) VALUES (?1, ?2, ?3, ?4, 1)
-     ON CONFLICT (day, version, os, method) DO UPDATE SET n = n + 1`,
+    `INSERT INTO daily (day, version, os, method, n, installs) VALUES (?1, ?2, ?3, ?4, 1, ?5)
+     ON CONFLICT (day, version, os, method) DO UPDATE SET n = n + 1, installs = installs + ?5`,
   )
-    .bind(day, caller.version, caller.os, caller.method)
+    .bind(day, caller.version, caller.os, caller.method, caller.isNew ? 1 : 0)
     .run();
 }
 
@@ -109,6 +113,11 @@ async function activeBadge(env) {
   return badge('daily active installs', formatCount(avg), 'd75f00');
 }
 
+async function installsBadge(env) {
+  const row = await env.DB.prepare('SELECT COALESCE(SUM(installs), 0) AS total FROM daily').first();
+  return badge('installs', formatCount(row?.total ?? 0), 'd75f00');
+}
+
 async function versionsBadge(env, ctx) {
   const { version: latest } = await latestFromRegistry(ctx);
   const rows = await env.DB.prepare(
@@ -130,7 +139,7 @@ async function stats(request, env, url) {
   }
   const days = Math.min(Math.max(Number(url.searchParams.get('days')) || 30, 1), 90);
   const rows = await env.DB.prepare(
-    'SELECT day, version, os, method, n FROM daily WHERE day >= ?1 ORDER BY day, version',
+    'SELECT day, version, os, method, n, installs FROM daily WHERE day >= ?1 ORDER BY day, version',
   )
     .bind(daysAgo(days))
     .all();
@@ -151,6 +160,8 @@ export default {
         }
         case '/v1/badge/active':
           return await activeBadge(env);
+        case '/v1/badge/installs':
+          return await installsBadge(env);
         case '/v1/badge/versions':
           return await versionsBadge(env, ctx);
         case '/v1/stats':

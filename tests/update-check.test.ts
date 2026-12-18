@@ -142,6 +142,11 @@ describe('updateUserAgent', () => {
   it('replaces anything outside the allow list', () => {
     expect(updateUserAgent('x;y', 'Darwin OS', 'a/b')).toBe('qq/0.0.0 (unknown; unknown)');
   });
+
+  it('adds `; new` only for a first check', () => {
+    expect(updateUserAgent('0.12.6', 'linux', 'npm', true)).toBe('qq/0.12.6 (linux; npm; new)');
+    expect(updateUserAgent('0.12.6', 'linux', 'npm', false)).toBe('qq/0.12.6 (linux; npm)');
+  });
 });
 
 describe('UPDATE_ENDPOINT_URL', () => {
@@ -391,11 +396,21 @@ describe('createUpdateChecker', () => {
     return readUpdateHint({ env, isTTY, cacheFile, currentVersion, notify });
   }
 
-  it('sends the endpoint a User-Agent built from version, platform and install method', async () => {
+  it('marks the first check on a machine as new (no update cache yet)', async () => {
     const fetchImpl = vi.fn<typeof fetch>(async () => jsonResponse({ version: '0.11.0' }));
     const { checker } = makeChecker({ fetchImpl, endpointUrl: ENDPOINT });
     await checker.prepare();
     expect(fetchImpl.mock.calls[0]?.[0]).toBe(ENDPOINT);
+    expect(fetchImpl.mock.calls[0]?.[1]?.headers).toMatchObject({
+      'user-agent': 'qq/0.10.5 (darwin; brew; new)',
+    });
+  });
+
+  it('does not mark later checks or upgrades as new (the cache survives upgrades)', async () => {
+    seed({ checkedAt: now - 2 * UPDATE_CHECK_INTERVAL_MS, latest: '0.10.5' });
+    const fetchImpl = vi.fn<typeof fetch>(async () => jsonResponse({ version: '0.11.0' }));
+    const { checker } = makeChecker({ fetchImpl, endpointUrl: ENDPOINT });
+    await checker.prepare();
     expect(fetchImpl.mock.calls[0]?.[1]?.headers).toMatchObject({
       'user-agent': 'qq/0.10.5 (darwin; brew)',
     });

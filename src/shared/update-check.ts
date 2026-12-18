@@ -1,4 +1,12 @@
-import { lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { z } from 'zod';
 import { type InstallInfo, NPM_PACKAGE } from './install-detect.js';
@@ -114,13 +122,20 @@ const USER_AGENT_PART_RE = /^[a-z0-9-]{1,16}$/;
 
 /**
  * The User-Agent for QueQue's endpoint: `qq/<version> (<platform>; <install method>)`, e.g.
- * `qq/0.12.6 (darwin; brew)`. Nothing else: no id, no query text, no paths. A part that does
- * not fit the allow list becomes `unknown`.
+ * `qq/0.12.6 (darwin; brew)`, plus `; new` on this machine's first check ever (no update cache
+ * yet), which is how the endpoint counts installs apart from upgrades: brew and npm upgrades
+ * keep the cache in the home directory. Nothing else: no id, no query text, no paths. A part
+ * that does not fit the allow list becomes `unknown`.
  */
-export function updateUserAgent(version: string, platform: string, method: string): string {
+export function updateUserAgent(
+  version: string,
+  platform: string,
+  method: string,
+  firstCheck = false,
+): string {
   const safe = (part: string): string => (USER_AGENT_PART_RE.test(part) ? part : 'unknown');
   const ver = parseVersion(version) === null ? '0.0.0' : version;
-  return `qq/${ver} (${safe(platform)}; ${safe(method)})`;
+  return `qq/${ver} (${safe(platform)}; ${safe(method)}${firstCheck ? '; new' : ''})`;
 }
 
 /** Semver precedence of `a` against `b`, or null when either is not plain semver. */
@@ -499,6 +514,7 @@ export function createUpdateChecker(deps: UpdateCheckerDeps): UpdateChecker {
                   deps.currentVersion,
                   deps.platform ?? process.platform,
                   (await installInfo()).method,
+                  !existsSync(deps.cacheFile),
                 ),
               };
         const result = await fetchLatestRelease(
